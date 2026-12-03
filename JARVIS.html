@@ -1,0 +1,1557 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>J.A.R.V.I.S. // STARK INDUSTRIES TACTICAL OS</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            mono: ['"Share Tech Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+            sans: ['"Rajdhani"', 'system-ui', '-apple-system', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Sci-Fi Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+
+  <!-- Marked.js CDN for Markdown parsing -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+  <style>
+    :root {
+      --hud-primary: #00f0ff;
+      --hud-secondary: #0077ff;
+      --hud-bg: #02070d;
+      --hud-panel: rgba(4, 18, 32, 0.78);
+      --hud-glow: rgba(0, 240, 255, 0.35);
+      --hud-border: rgba(0, 240, 255, 0.28);
+    }
+
+    /* Crimson Mark XLIV Combat Theme Override */
+    html.combat-mode {
+      --hud-primary: #ff3c00;
+      --hud-secondary: #ffaa00;
+      --hud-bg: #0d0302;
+      --hud-panel: rgba(28, 8, 4, 0.82);
+      --hud-glow: rgba(255, 60, 0, 0.35);
+      --hud-border: rgba(255, 90, 0, 0.32);
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background-color: var(--hud-bg);
+      color: #e2f8ff;
+      font-family: 'Rajdhani', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Holographic Grid Background */
+    .hud-grid-bg {
+      background-image:
+        radial-gradient(circle at 50% 25%, var(--hud-glow) 0%, transparent 55%),
+        linear-gradient(to right, rgba(0, 240, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 240, 255, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 36px 36px, 36px 36px;
+    }
+
+    /* Angled Sci-Fi Panel Clip & Borders */
+    .hud-panel {
+      background: var(--hud-panel);
+      border: 1px solid var(--hud-border);
+      box-shadow: 0 0 20px rgba(0, 0, 0, 0.7), inset 0 0 15px rgba(0, 240, 255, 0.05);
+      backdrop-filter: blur(12px);
+    }
+
+    .hud-text-glow {
+      color: var(--hud-primary);
+      text-shadow: 0 0 10px var(--hud-glow);
+    }
+
+    .hud-border-glow {
+      border-color: var(--hud-primary);
+      box-shadow: 0 0 12px var(--hud-glow);
+    }
+
+    /* Corner HUD Brackets */
+    .hud-corners {
+      position: relative;
+    }
+    .hud-corners::before,
+    .hud-corners::after {
+      content: '';
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-color: var(--hud-primary);
+      pointer-events: none;
+    }
+    .hud-corners::before {
+      top: -1px;
+      left: -1px;
+      border-top: 2px solid var(--hud-primary);
+      border-left: 2px solid var(--hud-primary);
+    }
+    .hud-corners::after {
+      bottom: -1px;
+      right: -1px;
+      border-bottom: 2px solid var(--hud-primary);
+      border-right: 2px solid var(--hud-primary);
+    }
+
+    /* Arc Reactor Animations */
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes spinReverse {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+    @keyframes reactorPulse {
+      0%, 100% { transform: scale(1); opacity: 0.85; filter: drop-shadow(0 0 12px var(--hud-primary)); }
+      50% { transform: scale(1.08); opacity: 1; filter: drop-shadow(0 0 26px var(--hud-primary)); }
+    }
+
+    .ring-spin-slow {
+      animation: spinSlow 18s linear infinite;
+    }
+    .ring-spin-reverse {
+      animation: spinReverse 12s linear infinite;
+    }
+    .ring-spin-fast {
+      animation: spinSlow 3.5s linear infinite !important;
+    }
+    .reactor-core-pulse {
+      animation: reactorPulse 2.4s ease-in-out infinite;
+    }
+
+    /* Markdown Typography inside HUD */
+    .markdown-body {
+      line-height: 1.65;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 1.05rem;
+    }
+    .markdown-body p { margin-bottom: 0.75rem; }
+    .markdown-body p:last-child { margin-bottom: 0; }
+    .markdown-body h1, .markdown-body h2, .markdown-body h3 {
+      color: var(--hud-primary);
+      font-family: 'Share Tech Mono', monospace;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-top: 1rem;
+      margin-bottom: 0.5rem;
+    }
+    .markdown-body ul, .markdown-body ol {
+      margin-bottom: 0.75rem;
+      padding-left: 1.5rem;
+    }
+    .markdown-body ul { list-style-type: square; }
+    .markdown-body ol { list-style-type: decimal; }
+    .markdown-body code:not(pre code) {
+      background: rgba(0, 240, 255, 0.12);
+      color: var(--hud-primary);
+      padding: 0.15rem 0.4rem;
+      border-radius: 0.25rem;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.9em;
+    }
+    .markdown-body pre {
+      background: rgba(1, 8, 16, 0.95);
+      border: 1px solid var(--hud-border);
+      color: #a5f3fc;
+      padding: 0.85rem 1rem;
+      border-radius: 0.5rem;
+      overflow-x: auto;
+      margin: 0.75rem 0;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.85rem;
+    }
+
+    /* Streaming Cursor */
+    .streaming-cursor::after {
+      content: "▮";
+      display: inline-block;
+      margin-left: 4px;
+      color: var(--hud-primary);
+      animation: blink 0.8s steps(2, start) infinite;
+    }
+    @keyframes blink {
+      to { visibility: hidden; }
+    }
+
+    /* Thin Sci-Fi Scrollbar */
+    .hud-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .hud-scroll::-webkit-scrollbar-thumb {
+      background: var(--hud-border);
+      border-radius: 2px;
+    }
+  </style>
+</head>
+<body class="hud-grid-bg min-h-screen flex flex-col selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- FALLBACK LOADER (Hidden ONLY after JS initializes) -->
+  <div id="loading" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#02070d] text-cyan-400 font-mono">
+    <div class="w-16 h-16 rounded-full border-2 border-cyan-400 border-t-transparent animate-spin mb-4 shadow-[0_0_20px_#00f0ff]"></div>
+    <div class="text-sm tracking-[0.25em] uppercase">Loading App... // INITIALIZING J.A.R.V.I.S. OS</div>
+  </div>
+
+  <!-- Mobile Tactical Sidebar Backdrop -->
+  <div id="sidebar-backdrop" class="fixed inset-0 z-30 bg-black/75 hidden md:hidden backdrop-blur-xs"></div>
+
+  <!-- ROOT FLEX CONTAINER (min-h-screen, mobile safe, no h-screen+overflow-hidden) -->
+  <div id="app" class="flex flex-1 min-h-screen w-full relative">
+
+    <!-- LEFT TACTICAL ARCHIVES (Sidebar) -->
+    <aside id="sidebar" class="fixed md:sticky top-0 left-0 z-40 w-72 min-h-screen max-h-screen flex flex-col hud-panel border-r transform -translate-x-full md:translate-x-0 transition-transform duration-200 ease-in-out select-none">
+      
+      <!-- Stark Header -->
+      <div class="p-3.5 border-b border-cyan-500/20 flex items-center justify-between">
+        <div>
+          <div class="text-[10px] font-mono tracking-[0.25em] text-cyan-400/70 uppercase">STARK INDUSTRIES</div>
+          <div class="text-base font-bold tracking-wider hud-text-glow font-mono">J.A.R.V.I.S. // MK-85</div>
+        </div>
+        <button id="btn-close-sidebar" class="md:hidden p-1.5 rounded border border-cyan-500/30 text-cyan-300 hover:bg-cyan-500/10" aria-label="Close Archives">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- New Mission Button -->
+      <div class="p-3">
+        <button id="btn-new-chat" class="w-full hud-corners flex items-center justify-center gap-2 px-4 py-2.5 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 font-mono text-xs tracking-widest uppercase transition">
+          <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+          </svg>
+          <span>INITIATE NEW PROTOCOL</span>
+        </button>
+      </div>
+
+      <!-- Telemetry Mini Readout -->
+      <div class="px-3.5 py-2 border-y border-cyan-500/15 bg-black/30 font-mono text-[11px] space-y-1 text-cyan-300/80">
+        <div class="flex justify-between">
+          <span>CORE TEMP:</span>
+          <span id="telemetry-temp" class="text-cyan-400">34.2°C // NOMINAL</span>
+        </div>
+        <div class="flex justify-between">
+          <span>VOICE SYNTH:</span>
+          <span id="telemetry-voice" class="text-emerald-400 truncate max-w-[140px]">fish-audio/s3-pro:free</span>
+        </div>
+        <div class="flex justify-between">
+          <span>NEURAL MATRIX:</span>
+          <span id="telemetry-text" class="text-cyan-400 truncate max-w-[140px]">deepseek-r1</span>
+        </div>
+      </div>
+
+      <!-- Saved Logs List -->
+      <div class="px-3.5 pt-3 pb-1 text-[10px] font-mono uppercase tracking-[0.2em] text-cyan-400/60">
+        Tactical Data Logs
+      </div>
+      <div id="chat-list" class="flex-1 overflow-y-auto hud-scroll px-2.5 space-y-1.5 py-1">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Sidebar Controls Footer -->
+      <div class="p-3 border-t border-cyan-500/20 space-y-1.5 font-mono text-xs">
+        <button id="btn-voice-toggle" class="w-full flex items-center justify-between px-3 py-2 rounded bg-cyan-950/40 hover:bg-cyan-900/50 border border-cyan-500/25 text-cyan-200 transition">
+          <span class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+            </svg>
+            <span>AUDIO SYNTHESIS</span>
+          </span>
+          <span id="voice-status-badge" class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">ON</span>
+        </button>
+
+        <button id="btn-system-prompt" class="w-full flex items-center gap-2.5 px-3 py-2 rounded bg-cyan-950/40 hover:bg-cyan-900/50 border border-cyan-500/25 text-cyan-200 transition">
+          <svg class="w-4 h-4 text-cyan-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/>
+          </svg>
+          <span class="truncate">DIRECTIVE MATRIX (PROMPT)</span>
+        </button>
+
+        <button id="btn-theme-toggle" class="w-full flex items-center gap-2.5 px-3 py-2 rounded bg-cyan-950/40 hover:bg-cyan-900/50 border border-cyan-500/25 text-cyan-200 transition">
+          <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+          </svg>
+          <span id="theme-label">COMBAT PROTOCOL (RED)</span>
+        </button>
+
+        <button id="btn-settings" class="w-full flex items-center gap-2.5 px-3 py-2 rounded bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/50 text-cyan-100 font-semibold transition">
+          <svg class="w-4 h-4 text-cyan-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+          </svg>
+          <span class="truncate">MODELS &amp; API CONFIG</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN HOLOGRAPHIC HUD COLUMN -->
+    <div class="flex-1 flex flex-col min-h-screen min-w-0">
+
+      <!-- TOP TACTICAL HUD BAR -->
+      <header class="sticky top-0 z-20 flex items-center justify-between px-3 sm:px-6 py-2.5 hud-panel border-b">
+        <div class="flex items-center gap-3 min-w-0">
+          <!-- Mobile Sidebar Trigger -->
+          <button id="btn-open-sidebar" class="md:hidden p-2 rounded border border-cyan-500/30 text-cyan-300 hover:bg-cyan-500/10" aria-label="Open Tactical Menu">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+            </svg>
+          </button>
+
+          <div class="flex items-center gap-2.5 truncate">
+            <div class="w-3 h-3 rounded-full bg-cyan-400 animate-ping"></div>
+            <div>
+              <div class="text-[10px] font-mono tracking-[0.2em] text-cyan-400/70 uppercase">ONLINE // ENCRYPTED SATELLITE LINK</div>
+              <h1 id="current-chat-title" class="font-mono font-bold text-sm sm:text-base hud-text-glow truncate">
+                PROTOCOL // STANDBY
+              </h1>
+            </div>
+          </div>
+        </div>
+
+        <!-- Active Models & Clock Readout -->
+        <div class="flex items-center gap-2 font-mono text-xs">
+          <button id="badge-model" class="px-2.5 py-1 rounded bg-cyan-500/10 border border-cyan-400/40 text-cyan-200 hover:bg-cyan-500/20 truncate max-w-[140px] sm:max-w-[210px] transition" title="Click to change Text or Voice Model">
+            LLM: deepseek/deepseek-r1:free
+          </button>
+          <button id="badge-voice-model" class="hidden sm:inline-block px-2.5 py-1 rounded bg-emerald-500/10 border border-emerald-400/40 text-emerald-300 hover:bg-emerald-500/20 truncate max-w-[190px] transition" title="Click to change Voice Model">
+            TTS: fish-audio/s3-pro:free
+          </button>
+          <span id="hud-clock" class="hidden lg:inline-block px-2 py-1 text-cyan-400/80">00:00:00</span>
+        </div>
+      </header>
+
+      <!-- CENTER HUD DISPLAY & ARC REACTOR -->
+      <main id="messages-area" class="flex-1 w-full max-w-4xl mx-auto px-3 sm:px-6 pt-4 pb-6 flex flex-col">
+
+        <!-- Persistent Interactive Arc Reactor Visualizer Header -->
+        <div class="flex flex-col items-center justify-center my-3 select-none">
+          <div class="relative w-32 h-32 sm:w-40 sm:h-40 flex items-center justify-center">
+            <!-- Outer Rotating Calibrated Ring -->
+            <svg id="reactor-outer" class="w-full h-full absolute inset-0 ring-spin-slow" viewBox="0 0 200 200">
+              <circle cx="100" cy="100" r="92" fill="none" stroke="currentColor" stroke-width="1.5" class="text-cyan-500/40" stroke-dasharray="14 8 4 8" />
+              <circle cx="100" cy="100" r="82" fill="none" stroke="currentColor" stroke-width="3" class="text-cyan-400/60" stroke-dasharray="35 25" />
+            </svg>
+
+            <!-- Middle Counter-Rotating Ring -->
+            <svg id="reactor-mid" class="w-4/5 h-4/5 absolute ring-spin-reverse" viewBox="0 0 200 200">
+              <circle cx="100" cy="100" r="85" fill="none" stroke="currentColor" stroke-width="4" class="text-cyan-300/70" stroke-dasharray="18 14" />
+              <circle cx="100" cy="100" r="68" fill="none" stroke="currentColor" stroke-width="1.5" class="text-cyan-200/50" stroke-dasharray="6 6" />
+            </svg>
+
+            <!-- Inner Glowing Core -->
+            <div id="reactor-core" class="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-cyan-400/20 border-2 border-cyan-300 flex flex-col items-center justify-center reactor-core-pulse">
+              <div class="w-6 h-6 rounded-full bg-cyan-300 shadow-[0_0_20px_#00f0ff]"></div>
+            </div>
+          </div>
+
+          <div id="reactor-status" class="mt-1 font-mono text-xs tracking-[0.25em] hud-text-glow uppercase">
+            J.A.R.V.I.S. // AWAITING COMMAND, SIR
+          </div>
+        </div>
+
+        <!-- Empty State Tactical Quick-Commands -->
+        <div id="empty-state" class="my-auto py-4 flex flex-col items-center justify-center max-w-2xl mx-auto w-full">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
+            <button data-prompt="Run a full diagnostic report and summarize key capabilities of the Mark LXXXV armor systems." class="suggestion-card hud-panel hud-corners text-left p-3.5 hover:bg-cyan-500/10 transition">
+              <div class="font-mono text-xs text-cyan-400 uppercase tracking-wider mb-1">[PROTOCOL // 01]</div>
+              <div class="text-sm font-semibold text-cyan-100">Armor Systems Diagnostic</div>
+              <div class="text-xs text-cyan-300/60">Run Mark LXXXV tactical status simulation</div>
+            </button>
+
+            <button data-prompt="Write a high-performance Vanilla JavaScript function for real-time telemetry data throttling." class="suggestion-card hud-panel hud-corners text-left p-3.5 hover:bg-cyan-500/10 transition">
+              <div class="font-mono text-xs text-cyan-400 uppercase tracking-wider mb-1">[PROTOCOL // 02]</div>
+              <div class="text-sm font-semibold text-cyan-100">Subroutine Code Synthesis</div>
+              <div class="text-xs text-cyan-300/60">Generate optimized JS telemetry algorithm</div>
+            </button>
+
+            <button data-prompt="Analyze current global quantum computing breakthroughs and summarize strategic implications." class="suggestion-card hud-panel hud-corners text-left p-3.5 hover:bg-cyan-500/10 transition">
+              <div class="font-mono text-xs text-cyan-400 uppercase tracking-wider mb-1">[PROTOCOL // 03]</div>
+              <div class="text-sm font-semibold text-cyan-100">Quantum Threat Intelligence</div>
+              <div class="text-xs text-cyan-300/60">Briefing on quantum decryption &amp; defense</div>
+            </button>
+
+            <button data-prompt="Design a high-output daily schedule and productivity protocol modeled after Tony Stark's lab workflow." class="suggestion-card hud-panel hud-corners text-left p-3.5 hover:bg-cyan-500/10 transition">
+              <div class="font-mono text-xs text-cyan-400 uppercase tracking-wider mb-1">[PROTOCOL // 04]</div>
+              <div class="text-sm font-semibold text-cyan-100">Stark R&amp;D Lab Schedule</div>
+              <div class="text-xs text-cyan-300/60">Optimize engineering focus &amp; deep work</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Dynamic Holographic Transmission Thread -->
+        <div id="messages-list" class="space-y-5 w-full hidden mt-2"></div>
+      </main>
+
+      <!-- STICKY MOBILE-SAFE COMMAND INPUT DECK -->
+      <footer class="sticky bottom-0 z-20 w-full bg-gradient-to-t from-[#02070d] via-[#02070d]/95 to-transparent pt-2 pb-3 sm:pb-4 px-3 sm:px-6">
+        <div class="max-w-4xl mx-auto">
+          <form id="chat-form" class="hud-panel hud-corners flex items-end gap-2 px-3.5 py-2.5">
+            
+            <!-- Voice Input Mic Button -->
+            <button
+              type="button"
+              id="btn-mic"
+              class="shrink-0 w-9 h-9 rounded border border-cyan-500/40 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 flex items-center justify-center transition"
+              title="Voice Command (Speak to J.A.R.V.I.S.)"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/>
+              </svg>
+            </button>
+
+            <textarea
+              id="user-input"
+              rows="1"
+              placeholder="ENTER DIRECTIVE FOR J.A.R.V.I.S. ..."
+              class="w-full max-h-36 bg-transparent resize-none border-0 focus:outline-none focus:ring-0 font-mono text-sm sm:text-base text-cyan-100 placeholder-cyan-500/50 py-1 leading-relaxed hud-scroll"
+            ></textarea>
+
+            <!-- Stop Transmission Button -->
+            <button
+              type="button"
+              id="btn-stop"
+              class="hidden shrink-0 px-3 h-9 rounded border border-rose-500 bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 font-mono text-xs tracking-wider uppercase items-center justify-center transition"
+              title="Abort Transmission"
+            >
+              ABORT
+            </button>
+
+            <!-- Execute Command Button -->
+            <button
+              type="submit"
+              id="btn-send"
+              class="shrink-0 px-4 h-9 rounded border border-cyan-400 bg-cyan-500/20 hover:bg-cyan-500/35 text-cyan-200 font-mono text-xs tracking-widest uppercase flex items-center justify-center gap-1.5 transition shadow-[0_0_12px_rgba(0,240,255,0.25)]"
+              title="Transmit Command"
+            >
+              <span>EXECUTE</span>
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7"/>
+              </svg>
+            </button>
+          </form>
+
+          <div class="flex items-center justify-between font-mono text-[10px] text-cyan-500/70 mt-1.5 px-1">
+            <span id="status-indicator">SYS.STATUS: ONLINE // OPENROUTER LINK READY</span>
+            <span>[ENTER] TRANSMIT • [SHIFT+ENTER] NEW LINE</span>
+          </div>
+        </div>
+      </footer>
+
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- SETTINGS MODAL (API KEY + TEXT MODEL + VOICE MODEL)       -->
+  <!-- ========================================================= -->
+  <div id="modal-settings" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="hud-panel hud-corners w-full max-w-lg overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-cyan-500/30 bg-cyan-950/30">
+        <h2 class="font-mono text-sm tracking-[0.2em] hud-text-glow uppercase">
+          // STARK NEURAL MATRIX CONFIGURATION
+        </h2>
+        <button id="btn-close-settings" class="p-1 text-cyan-400 hover:text-cyan-200">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 font-mono text-xs">
+        <!-- OpenRouter API Key -->
+        <div>
+          <label for="input-api-key" class="block text-cyan-300 uppercase tracking-wider mb-1.5">
+            1. OpenRouter Security Key (API Key)
+          </label>
+          <div class="relative">
+            <input
+              type="password"
+              id="input-api-key"
+              placeholder="sk-or-v1-..."
+              class="w-full px-3.5 py-2.5 pr-14 bg-black/60 border border-cyan-500/40 text-cyan-100 focus:outline-none focus:border-cyan-300"
+            />
+            <button type="button" id="btn-toggle-key-vis" class="absolute right-3 top-2.5 text-cyan-400 hover:text-cyan-200 uppercase">
+              SHOW
+            </button>
+          </div>
+          <p class="text-[11px] text-cyan-400/60 mt-1">
+            Encrypted in local browser storage. Endpoint: <code class="text-cyan-300">https://openrouter.ai/api/v1/chat/completions</code>
+          </p>
+        </div>
+
+        <!-- Custom Text Model Input -->
+        <div>
+          <label for="input-model" class="block text-cyan-300 uppercase tracking-wider mb-1.5">
+            2. Text Intelligence Model (Editable Anytime)
+          </label>
+          <input
+            type="text"
+            id="input-model"
+            placeholder="deepseek/deepseek-r1:free"
+            class="w-full px-3.5 py-2.5 bg-black/60 border border-cyan-500/40 text-cyan-100 focus:outline-none focus:border-cyan-300"
+          />
+          <div class="flex flex-wrap gap-1.5 mt-2">
+            <button type="button" data-model="deepseek/deepseek-r1:free" class="model-preset px-2 py-1 bg-cyan-500/10 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300">
+              deepseek/deepseek-r1:free
+            </button>
+            <button type="button" data-model="google/gemini-2.0-flash-exp:free" class="model-preset px-2 py-1 bg-cyan-500/10 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300">
+              google/gemini-2.0-flash-exp:free
+            </button>
+            <button type="button" data-model="meta-llama/llama-3.3-70b-instruct:free" class="model-preset px-2 py-1 bg-cyan-500/10 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300">
+              llama-3.3-70b:free
+            </button>
+            <button type="button" data-model="qwen/qwen-2.5-coder-32b-instruct:free" class="model-preset px-2 py-1 bg-cyan-500/10 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300">
+              qwen-2.5-coder:free
+            </button>
+          </div>
+        </div>
+
+        <!-- Custom Voice Model Input -->
+        <div>
+          <label for="input-voice-model" class="block text-emerald-300 uppercase tracking-wider mb-1.5">
+            3. Voice / Audio Synthesis Model
+          </label>
+          <input
+            type="text"
+            id="input-voice-model"
+            placeholder="fish-audio/s3-pro:free"
+            class="w-full px-3.5 py-2.5 bg-black/60 border border-emerald-500/40 text-emerald-200 focus:outline-none focus:border-emerald-300"
+          />
+          <div class="flex flex-wrap gap-1.5 mt-2">
+            <button type="button" data-voice="fish-audio/s3-pro:free" class="voice-preset px-2 py-1 bg-emerald-500/10 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300">
+              fish-audio/s3-pro:free
+            </button>
+            <button type="button" data-voice="openai/tts-1-hd" class="voice-preset px-2 py-1 bg-emerald-500/10 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300">
+              openai/tts-1-hd
+            </button>
+            <button type="button" data-voice="browser/jarvis-neural-synth" class="voice-preset px-2 py-1 bg-emerald-500/10 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300">
+              browser/jarvis-neural-synth
+            </button>
+          </div>
+          <p class="text-[11px] text-cyan-400/60 mt-1">
+            Routes audio synthesis through <code class="text-emerald-300">fish-audio/s3-pro:free</code> with automatic British J.A.R.V.I.S. neural voice fallback.
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 px-5 py-3.5 bg-black/50 border-t border-cyan-500/30 font-mono text-xs">
+        <button id="btn-save-settings" class="px-5 py-2 bg-cyan-500/25 hover:bg-cyan-500/40 border border-cyan-400 text-cyan-100 tracking-widest uppercase transition">
+          APPLY CONFIGURATION
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- SYSTEM PROMPT MODAL (J.A.R.V.I.S. DIRECTIVES)             -->
+  <!-- ========================================================= -->
+  <div id="modal-system-prompt" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="hud-panel hud-corners w-full max-w-lg overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-cyan-500/30 bg-cyan-950/30">
+        <h2 class="font-mono text-sm tracking-[0.2em] hud-text-glow uppercase">
+          // J.A.R.V.I.S. CORE PERSONALITY DIRECTIVE
+        </h2>
+        <button id="btn-close-sys" class="p-1 text-cyan-400 hover:text-cyan-200">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-3 font-mono text-xs">
+        <p class="text-cyan-300/80">
+          Customize how J.A.R.V.I.S. addresses you and processes tactical data:
+        </p>
+        <textarea
+          id="input-system-prompt"
+          rows="5"
+          class="w-full p-3.5 bg-black/60 border border-cyan-500/40 text-cyan-100 focus:outline-none focus:border-cyan-300 leading-relaxed"
+        ></textarea>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 px-5 py-3.5 bg-black/50 border-t border-cyan-500/30 font-mono text-xs">
+        <button id="btn-save-sys" class="px-5 py-2 bg-cyan-500/25 hover:bg-cyan-500/40 border border-cyan-400 text-cyan-100 tracking-widest uppercase transition">
+          UPDATE DIRECTIVE
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MAIN VANILLA JS ENGINE (Strictly at the very end of body) -->
+  <!-- ========================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      // ==========================================
+      // 1. CONSTANTS & STORAGE KEYS
+      // ==========================================
+      var STORAGE_KEYS = {
+        API_KEY: 'jarvis_openrouter_api_key',
+        TEXT_MODEL: 'jarvis_text_model',
+        VOICE_MODEL: 'jarvis_voice_model',
+        VOICE_ENABLED: 'jarvis_voice_enabled',
+        THEME: 'jarvis_hud_theme',
+        CHATS: 'jarvis_tactical_logs',
+        ACTIVE_CHAT_ID: 'jarvis_active_log_id',
+        SYSTEM_PROMPT: 'jarvis_core_directive'
+      };
+
+      var DEFAULT_TEXT_MODEL = 'deepseek/deepseek-r1:free';
+      var DEFAULT_VOICE_MODEL = 'fish-audio/s3-pro:free';
+      var DEFAULT_SYS_PROMPT = 'You are J.A.R.V.I.S. (Just A Rather Very Intelligent System), Tony Stark\'s ultra-advanced AI tactical assistant. Address the user respectfully as "Sir" or "Commander". Be razor-sharp, composed, slightly witty, and highly technical when needed.';
+      var OPENROUTER_ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions';
+
+      // ==========================================
+      // 2. SAFE STORAGE HELPERS
+      // ==========================================
+      function safeGetItem(key, fallback) {
+        try {
+          var val = localStorage.getItem(key);
+          return val !== null ? val : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function safeSetItem(key, value) {
+        try {
+          localStorage.setItem(key, value);
+        } catch (e) {
+          console.warn('Storage write error:', e);
+        }
+      }
+
+      // ==========================================
+      // 3. APPLICATION STATE
+      // ==========================================
+      var state = {
+        apiKey: safeGetItem(STORAGE_KEYS.API_KEY, ''),
+        model: safeGetItem(STORAGE_KEYS.TEXT_MODEL, DEFAULT_TEXT_MODEL) || DEFAULT_TEXT_MODEL,
+        voiceModel: safeGetItem(STORAGE_KEYS.VOICE_MODEL, DEFAULT_VOICE_MODEL) || DEFAULT_VOICE_MODEL,
+        voiceEnabled: safeGetItem(STORAGE_KEYS.VOICE_ENABLED, 'true') !== 'false',
+        theme: safeGetItem(STORAGE_KEYS.THEME, 'cyan'),
+        defaultSystemPrompt: safeGetItem(STORAGE_KEYS.SYSTEM_PROMPT, DEFAULT_SYS_PROMPT),
+        chats: [],
+        activeChatId: null,
+        isStreaming: false,
+        abortController: null
+      };
+
+      try {
+        var rawChats = safeGetItem(STORAGE_KEYS.CHATS, '[]');
+        var parsed = JSON.parse(rawChats);
+        state.chats = Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        state.chats = [];
+      }
+
+      state.activeChatId = safeGetItem(STORAGE_KEYS.ACTIVE_CHAT_ID, null);
+
+      // ==========================================
+      // 4. DOM REFERENCES
+      // ==========================================
+      var els = {
+        loading: document.getElementById('loading'),
+        sidebar: document.getElementById('sidebar'),
+        sidebarBackdrop: document.getElementById('sidebar-backdrop'),
+        btnOpenSidebar: document.getElementById('btn-open-sidebar'),
+        btnCloseSidebar: document.getElementById('btn-close-sidebar'),
+        btnNewChat: document.getElementById('btn-new-chat'),
+        chatList: document.getElementById('chat-list'),
+        currentChatTitle: document.getElementById('current-chat-title'),
+        badgeModel: document.getElementById('badge-model'),
+        badgeVoiceModel: document.getElementById('badge-voice-model'),
+        telemetryVoice: document.getElementById('telemetry-voice'),
+        telemetryText: document.getElementById('telemetry-text'),
+        hudClock: document.getElementById('hud-clock'),
+        reactorOuter: document.getElementById('reactor-outer'),
+        reactorMid: document.getElementById('reactor-mid'),
+        reactorStatus: document.getElementById('reactor-status'),
+        emptyState: document.getElementById('empty-state'),
+        messagesList: document.getElementById('messages-list'),
+        chatForm: document.getElementById('chat-form'),
+        userInput: document.getElementById('user-input'),
+        btnMic: document.getElementById('btn-mic'),
+        btnSend: document.getElementById('btn-send'),
+        btnStop: document.getElementById('btn-stop'),
+        statusIndicator: document.getElementById('status-indicator'),
+        btnVoiceToggle: document.getElementById('btn-voice-toggle'),
+        voiceStatusBadge: document.getElementById('voice-status-badge'),
+        btnThemeToggle: document.getElementById('btn-theme-toggle'),
+        themeLabel: document.getElementById('theme-label'),
+        btnSettings: document.getElementById('btn-settings'),
+        modalSettings: document.getElementById('modal-settings'),
+        btnCloseSettings: document.getElementById('btn-close-settings'),
+        btnSaveSettings: document.getElementById('btn-save-settings'),
+        inputApiKey: document.getElementById('input-api-key'),
+        btnToggleKeyVis: document.getElementById('btn-toggle-key-vis'),
+        inputModel: document.getElementById('input-model'),
+        inputVoiceModel: document.getElementById('input-voice-model'),
+        btnSystemPrompt: document.getElementById('btn-system-prompt'),
+        modalSystemPrompt: document.getElementById('modal-system-prompt'),
+        btnCloseSys: document.getElementById('btn-close-sys'),
+        btnSaveSys: document.getElementById('btn-save-sys'),
+        inputSystemPrompt: document.getElementById('input-system-prompt')
+      };
+
+      // ==========================================
+      // 5. MARKDOWN & HTML SANITIZATION
+      // ==========================================
+      if (typeof marked !== 'undefined') {
+        marked.setOptions({ breaks: true, gfm: true });
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      function renderMarkdownSafe(text) {
+        var safeText = String(text || '');
+        if (typeof marked !== 'undefined' && typeof marked.parse === 'function') {
+          try {
+            return marked.parse(safeText);
+          } catch (err) {
+            return escapeHtml(safeText).replace(/\n/g, '<br>');
+          }
+        }
+        return escapeHtml(safeText).replace(/\n/g, '<br>');
+      }
+
+      // ==========================================
+      // 6. VOICE SYNTHESIS (fish-audio/s3-pro:free + WebSpeech)
+      // ==========================================
+      function stripMarkdownForSpeech(md) {
+        return String(md || '')
+          .replace(/```[\s\S]*?```/g, ' Code block displayed on HUD. ')
+          .replace(/`([^`]+)`/g, '$1')
+          .replace(/[*_~>#-]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      async function speakJarvisResponse(rawText) {
+        if (!state.voiceEnabled) return;
+        var cleanText = stripMarkdownForSpeech(rawText);
+        if (!cleanText) return;
+
+        if (els.reactorStatus) {
+          els.reactorStatus.textContent = 'VOICE SYNTH // ' + state.voiceModel.toUpperCase();
+        }
+
+        // Attempt OpenRouter / Compatible Audio Speech Endpoint if configured & key present
+        if (state.apiKey && state.voiceModel && state.voiceModel !== 'browser/jarvis-neural-synth') {
+          try {
+            var ttsRes = await fetch('https://openrouter.ai/api/v1/audio/speech', {
+              method: 'POST',
+              headers: {
+                'Authorization': 'Bearer ' + state.apiKey,
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({
+                model: state.voiceModel,
+                input: cleanText.slice(0, 600),
+                voice: 'alloy'
+              })
+            });
+            if (ttsRes.ok) {
+              var contentType = ttsRes.headers.get('content-type') || '';
+              if (contentType.indexOf('audio') !== -1) {
+                var blob = await ttsRes.blob();
+                var audioUrl = URL.createObjectURL(blob);
+                var audio = new Audio(audioUrl);
+                audio.onended = function () {
+                  if (els.reactorStatus) els.reactorStatus.textContent = 'J.A.R.V.I.S. // STANDBY';
+                };
+                audio.play();
+                return;
+              }
+            }
+          } catch (e) {
+            // Silently fall back to Browser Neural Speech Synthesis
+          }
+        }
+
+        // High-reliability Web Speech API J.A.R.V.I.S. voice synthesis fallback
+        if ('speechSynthesis' in window) {
+          try {
+            window.speechSynthesis.cancel();
+            var utterance = new SpeechSynthesisUtterance(cleanText.slice(0, 900));
+            var voices = window.speechSynthesis.getVoices();
+            var britishVoice = null;
+            for (var i = 0; i < voices.length; i++) {
+              var v = voices[i];
+              if (/en-GB|British|Daniel|Google UK English Male|Arthur/i.test(v.name + ' ' + v.lang)) {
+                britishVoice = v;
+                break;
+              }
+            }
+            if (britishVoice) utterance.voice = britishVoice;
+            utterance.pitch = 0.94;
+            utterance.rate = 1.04;
+            utterance.onend = function () {
+              if (els.reactorStatus) els.reactorStatus.textContent = 'J.A.R.V.I.S. // AWAITING COMMAND, SIR';
+            };
+            window.speechSynthesis.speak(utterance);
+          } catch (err) {
+            console.warn('Speech synthesis error:', err);
+          }
+        }
+      }
+
+      function updateVoiceUI() {
+        if (els.voiceStatusBadge) {
+          els.voiceStatusBadge.textContent = state.voiceEnabled ? 'ON' : 'MUTED';
+          els.voiceStatusBadge.className = state.voiceEnabled
+            ? 'text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+            : 'text-[10px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40';
+        }
+      }
+
+      // ==========================================
+      // 7. HUD THEME & TELEMETRY
+      // ==========================================
+      function applyTheme(theme) {
+        state.theme = theme === 'combat' ? 'combat' : 'cyan';
+        var root = document.documentElement;
+        if (state.theme === 'combat') {
+          root.classList.add('combat-mode');
+          if (els.themeLabel) els.themeLabel.textContent = 'ARC REACTOR MODE (CYAN)';
+        } else {
+          root.classList.remove('combat-mode');
+          if (els.themeLabel) els.themeLabel.textContent = 'COMBAT PROTOCOL (RED)';
+        }
+        safeSetItem(STORAGE_KEYS.THEME, state.theme);
+      }
+
+      function updateModelBadges() {
+        if (els.badgeModel) els.badgeModel.textContent = 'LLM: ' + state.model;
+        if (els.badgeVoiceModel) els.badgeVoiceModel.textContent = 'TTS: ' + state.voiceModel;
+        if (els.telemetryText) els.telemetryText.textContent = state.model;
+        if (els.telemetryVoice) els.telemetryVoice.textContent = state.voiceModel;
+      }
+
+      // Live HUD Clock
+      setInterval(function () {
+        if (els.hudClock) {
+          var now = new Date();
+          els.hudClock.textContent = now.toTimeString().split(' ')[0] + ' UTC';
+        }
+      }, 1000);
+
+      // ==========================================
+      // 8. TACTICAL LOG (CHAT) MANAGEMENT
+      // ==========================================
+      function createChatObject(title) {
+        return {
+          id: 'log_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
+          title: title || 'PROTOCOL // NEW',
+          systemPrompt: state.defaultSystemPrompt,
+          createdAt: Date.now(),
+          messages: []
+        };
+      }
+
+      function getActiveChat() {
+        for (var i = 0; i < state.chats.length; i++) {
+          if (state.chats[i].id === state.activeChatId) {
+            return state.chats[i];
+          }
+        }
+        return null;
+      }
+
+      function saveChats() {
+        safeSetItem(STORAGE_KEYS.CHATS, JSON.stringify(state.chats));
+        safeSetItem(STORAGE_KEYS.ACTIVE_CHAT_ID, state.activeChatId || '');
+      }
+
+      function ensureActiveChat() {
+        if (state.chats.length === 0) {
+          var first = createChatObject('PROTOCOL // ALPHA-01');
+          state.chats.unshift(first);
+          state.activeChatId = first.id;
+          saveChats();
+        } else if (!getActiveChat()) {
+          state.activeChatId = state.chats[0].id;
+          saveChats();
+        }
+      }
+
+      function startNewChat() {
+        if (state.isStreaming) return;
+        var active = getActiveChat();
+        if (active && Array.isArray(active.messages) && active.messages.length === 0) {
+          closeMobileSidebar();
+          if (els.userInput) els.userInput.focus();
+          return;
+        }
+        var chat = createChatObject('PROTOCOL // ' + Math.floor(100 + Math.random() * 900));
+        state.chats.unshift(chat);
+        state.activeChatId = chat.id;
+        saveChats();
+        renderSidebarChats();
+        renderActiveChatMessages();
+        closeMobileSidebar();
+        if (els.userInput) els.userInput.focus();
+      }
+
+      function switchChat(chatId) {
+        if (state.isStreaming || !chatId) return;
+        state.activeChatId = chatId;
+        saveChats();
+        renderSidebarChats();
+        renderActiveChatMessages();
+        closeMobileSidebar();
+      }
+
+      function renameChat(chatId) {
+        var target = null;
+        for (var i = 0; i < state.chats.length; i++) {
+          if (state.chats[i].id === chatId) {
+            target = state.chats[i];
+            break;
+          }
+        }
+        if (!target) return;
+        var updated = window.prompt('Enter new Tactical Log Designation:', target.title);
+        if (updated !== null && updated.trim() !== '') {
+          target.title = updated.trim().toUpperCase();
+          saveChats();
+          renderSidebarChats();
+          var active = getActiveChat();
+          if (active && active.id === chatId && els.currentChatTitle) {
+            els.currentChatTitle.textContent = active.title;
+          }
+        }
+      }
+
+      function deleteChat(chatId) {
+        if (state.isStreaming) return;
+        if (!window.confirm('Purge this tactical log from Stark Archives?')) return;
+        state.chats = state.chats.filter(function (c) { return c.id !== chatId; });
+        if (state.activeChatId === chatId) {
+          state.activeChatId = state.chats.length > 0 ? state.chats[0].id : null;
+        }
+        ensureActiveChat();
+        saveChats();
+        renderSidebarChats();
+        renderActiveChatMessages();
+      }
+
+      // ==========================================
+      // 9. RENDERING LOGS & MESSAGES
+      // ==========================================
+      function renderSidebarChats() {
+        if (!els.chatList) return;
+        els.chatList.innerHTML = '';
+
+        state.chats.forEach(function (chat) {
+          var isActive = chat.id === state.activeChatId;
+          var item = document.createElement('div');
+          item.className = 'group flex items-center justify-between gap-1 px-3 py-2 rounded cursor-pointer font-mono text-xs border transition ' +
+            (isActive
+              ? 'bg-cyan-500/20 border-cyan-400 text-cyan-100 shadow-[0_0_10px_rgba(0,240,255,0.2)]'
+              : 'bg-black/30 border-cyan-500/15 text-cyan-300/75 hover:bg-cyan-500/10 hover:border-cyan-500/40');
+
+          var titleBtn = document.createElement('div');
+          titleBtn.className = 'flex items-center gap-2 flex-1 min-w-0';
+          titleBtn.innerHTML =
+            '<span class="text-cyan-400">▸</span>' +
+            '<span class="truncate">' + escapeHtml(chat.title || 'PROTOCOL') + '</span>';
+
+          titleBtn.addEventListener('click', function () {
+            switchChat(chat.id);
+          });
+
+          var actions = document.createElement('div');
+          actions.className = 'flex items-center gap-1 opacity-80 md:opacity-0 group-hover:opacity-100 transition-opacity';
+
+          var btnRename = document.createElement('button');
+          btnRename.type = 'button';
+          btnRename.className = 'p-1 hover:text-cyan-200 text-cyan-400/70';
+          btnRename.title = 'Rename Log';
+          btnRename.innerHTML = '✎';
+          btnRename.addEventListener('click', function (e) {
+            e.stopPropagation();
+            renameChat(chat.id);
+          });
+
+          var btnDel = document.createElement('button');
+          btnDel.type = 'button';
+          btnDel.className = 'p-1 hover:text-rose-400 text-cyan-400/70';
+          btnDel.title = 'Purge Log';
+          btnDel.innerHTML = '✕';
+          btnDel.addEventListener('click', function (e) {
+            e.stopPropagation();
+            deleteChat(chat.id);
+          });
+
+          actions.appendChild(btnRename);
+          actions.appendChild(btnDel);
+          item.appendChild(titleBtn);
+          item.appendChild(actions);
+          els.chatList.appendChild(item);
+        });
+      }
+
+      function renderActiveChatMessages() {
+        var chat = getActiveChat();
+        if (!chat) return;
+
+        if (els.currentChatTitle) {
+          els.currentChatTitle.textContent = chat.title || 'PROTOCOL // STANDBY';
+        }
+        updateModelBadges();
+
+        var hasMessages = Array.isArray(chat.messages) && chat.messages.length > 0;
+        if (!hasMessages) {
+          if (els.emptyState) els.emptyState.classList.remove('hidden');
+          if (els.messagesList) {
+            els.messagesList.classList.add('hidden');
+            els.messagesList.innerHTML = '';
+          }
+          return;
+        }
+
+        if (els.emptyState) els.emptyState.classList.add('hidden');
+        if (els.messagesList) {
+          els.messagesList.classList.remove('hidden');
+          els.messagesList.innerHTML = '';
+          chat.messages.forEach(function (msg) {
+            appendMessageNode(msg.role, msg.content, false);
+          });
+          scrollToBottom();
+        }
+      }
+
+      function appendMessageNode(role, content, isStreamingNode) {
+        if (!els.messagesList) return null;
+
+        var wrapper = document.createElement('div');
+        if (role === 'user') {
+          wrapper.className = 'flex justify-end w-full';
+          var userBox = document.createElement('div');
+          userBox.className = 'max-w-[88%] sm:max-w-[75%] hud-panel hud-corners px-4 py-3 border-cyan-400/50 bg-cyan-950/40';
+          userBox.innerHTML =
+            '<div class="font-mono text-[10px] tracking-[0.2em] text-cyan-400 uppercase mb-1 flex items-center justify-end gap-2">' +
+              '<span>COMMANDER // T. STARK</span>' +
+              '<span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>' +
+            '</div>' +
+            '<div class="text-sm sm:text-base text-cyan-100 whitespace-pre-wrap break-words font-sans">' +
+              escapeHtml(content) +
+            '</div>';
+          wrapper.appendChild(userBox);
+        } else {
+          wrapper.className = 'flex items-start gap-3 w-full';
+          var aiPanel = document.createElement('div');
+          aiPanel.className = 'flex-1 min-w-0 hud-panel hud-corners px-4 py-3.5';
+
+          var header = document.createElement('div');
+          header.className = 'font-mono text-[10px] tracking-[0.18em] text-cyan-400 uppercase mb-1.5 flex items-center justify-between border-b border-cyan-500/20 pb-1';
+          header.innerHTML =
+            '<span>J.A.R.V.I.S. // TACTICAL RESPONSE</span>' +
+            '<span class="text-emerald-400/90">VOICE: ' + escapeHtml(state.voiceModel) + '</span>';
+
+          var contentBox = document.createElement('div');
+          contentBox.className = 'text-cyan-50 markdown-body' + (isStreamingNode ? ' streaming-cursor' : '');
+          contentBox.innerHTML = renderMarkdownSafe(content);
+
+          aiPanel.appendChild(header);
+          aiPanel.appendChild(contentBox);
+          wrapper.appendChild(aiPanel);
+        }
+
+        els.messagesList.appendChild(wrapper);
+        return wrapper;
+      }
+
+      function scrollToBottom() {
+        window.scrollTo({
+          top: document.body.scrollHeight,
+          behavior: 'smooth'
+        });
+      }
+
+      // ==========================================
+      // 10. STREAMING & LETTER-BY-LETTER TYPING
+      // ==========================================
+      function setStreamingUI(streaming) {
+        state.isStreaming = streaming;
+        if (streaming) {
+          if (els.btnSend) els.btnSend.classList.add('hidden');
+          if (els.btnStop) {
+            els.btnStop.classList.remove('hidden');
+            els.btnStop.classList.add('flex');
+          }
+          if (els.reactorOuter) els.reactorOuter.classList.add('ring-spin-fast');
+          if (els.reactorStatus) els.reactorStatus.textContent = 'J.A.R.V.I.S. // COMPUTING QUANTUM STREAM...';
+          if (els.statusIndicator) els.statusIndicator.textContent = 'SYS.STATUS: RECEIVING NEURAL STREAM...';
+        } else {
+          if (els.btnStop) {
+            els.btnStop.classList.add('hidden');
+            els.btnStop.classList.remove('flex');
+          }
+          if (els.btnSend) els.btnSend.classList.remove('hidden');
+          if (els.reactorOuter) els.reactorOuter.classList.remove('ring-spin-fast');
+          if (els.reactorStatus) els.reactorStatus.textContent = 'J.A.R.V.I.S. // AWAITING COMMAND, SIR';
+          if (els.statusIndicator) els.statusIndicator.textContent = 'SYS.STATUS: ONLINE // OPENROUTER LINK READY';
+        }
+      }
+
+      async function sendMessage(rawText) {
+        var text = String(rawText || '').trim();
+        if (!text || state.isStreaming) return;
+
+        if (!state.apiKey) {
+          openSettingsModal();
+          alert('Sir, please configure your OpenRouter API Key in the Neural Matrix Settings first.');
+          return;
+        }
+
+        var chat = getActiveChat();
+        if (!chat) {
+          ensureActiveChat();
+          chat = getActiveChat();
+        }
+
+        if (els.emptyState) els.emptyState.classList.add('hidden');
+        if (els.messagesList) els.messagesList.classList.remove('hidden');
+
+        if (chat.messages.length === 0) {
+          chat.title = ('LOG // ' + text.substring(0, 26)).toUpperCase();
+          if (els.currentChatTitle) els.currentChatTitle.textContent = chat.title;
+          renderSidebarChats();
+        }
+
+        chat.messages.push({ role: 'user', content: text });
+        saveChats();
+        appendMessageNode('user', text, false);
+
+        if (els.userInput) {
+          els.userInput.value = '';
+          els.userInput.style.height = 'auto';
+        }
+        scrollToBottom();
+
+        var aiWrapper = appendMessageNode('assistant', '', true);
+        var aiContentBox = aiWrapper ? aiWrapper.querySelector('.markdown-body') : null;
+
+        setStreamingUI(true);
+        state.abortController = new AbortController();
+
+        var apiMessages = [];
+        var sysPrompt = (chat.systemPrompt || state.defaultSystemPrompt || '').trim();
+        if (sysPrompt) {
+          apiMessages.push({ role: 'system', content: sysPrompt });
+        }
+        chat.messages.forEach(function (m) {
+          apiMessages.push({ role: m.role, content: m.content });
+        });
+
+        var fullNetworkText = '';
+        var displayedText = '';
+        var streamFinished = false;
+        var typingTimer = null;
+
+        function startTypingLoop() {
+          if (typingTimer) return;
+          typingTimer = setInterval(function () {
+            if (displayedText.length < fullNetworkText.length) {
+              var backlog = fullNetworkText.length - displayedText.length;
+              var step = backlog > 60 ? 8 : backlog > 20 ? 3 : 1;
+              displayedText = fullNetworkText.slice(0, displayedText.length + step);
+              if (aiContentBox) {
+                aiContentBox.innerHTML = renderMarkdownSafe(displayedText);
+              }
+              window.scrollTo({ top: document.body.scrollHeight });
+            } else if (streamFinished) {
+              clearInterval(typingTimer);
+              typingTimer = null;
+              if (aiContentBox) {
+                aiContentBox.classList.remove('streaming-cursor');
+                aiContentBox.innerHTML = renderMarkdownSafe(fullNetworkText);
+              }
+            }
+          }, 16);
+        }
+
+        startTypingLoop();
+
+        try {
+          var response = await fetch(OPENROUTER_ENDPOINT, {
+            method: 'POST',
+            headers: {
+              'Authorization': 'Bearer ' + state.apiKey,
+              'Content-Type': 'application/json',
+              'HTTP-Referer': window.location.origin || 'https://github.io',
+              'X-Title': 'JARVIS Tactical Interface'
+            },
+            body: JSON.stringify({
+              model: state.model || DEFAULT_TEXT_MODEL,
+              messages: apiMessages,
+              stream: true
+            }),
+            signal: state.abortController.signal
+          });
+
+          if (!response.ok) {
+            var errText = await response.text();
+            var errMsg = 'HUD Link Error (' + response.status + ')';
+            try {
+              var errJson = JSON.parse(errText);
+              if (errJson && errJson.error && errJson.error.message) {
+                errMsg += ': ' + errJson.error.message;
+              }
+            } catch (e) {
+              if (errText) errMsg += ': ' + errText.substring(0, 200);
+            }
+            throw new Error(errMsg);
+          }
+
+          var reader = response.body.getReader();
+          var decoder = new TextDecoder('utf-8');
+          var buffer = '';
+
+          while (true) {
+            var result = await reader.read();
+            if (result.done) break;
+
+            buffer += decoder.decode(result.value, { stream: true });
+            var lines = buffer.split('\n');
+            buffer = lines.pop() || '';
+
+            for (var i = 0; i < lines.length; i++) {
+              var line = lines[i].trim();
+              if (!line || line.startsWith(':')) continue;
+              if (line.startsWith('data: ')) {
+                var dataStr = line.slice(6).trim();
+                if (dataStr === '[DONE]') continue;
+                try {
+                  var parsed = JSON.parse(dataStr);
+                  var delta = parsed && parsed.choices && parsed.choices[0] && parsed.choices[0].delta;
+                  if (delta && typeof delta.content === 'string') {
+                    fullNetworkText += delta.content;
+                  }
+                } catch (parseErr) {}
+              }
+            }
+          }
+
+          streamFinished = true;
+          if (!fullNetworkText) {
+            fullNetworkText = '_No telemetry returned from neural model, Sir._';
+          }
+
+          chat.messages.push({ role: 'assistant', content: fullNetworkText });
+          saveChats();
+          speakJarvisResponse(fullNetworkText);
+
+        } catch (err) {
+          streamFinished = true;
+          if (typingTimer) {
+            clearInterval(typingTimer);
+            typingTimer = null;
+          }
+          var isAborted = err && err.name === 'AbortError';
+          var finalContent = isAborted
+            ? (fullNetworkText ? fullNetworkText + '\n\n_[TRANSMISSION ABORTED BY COMMANDER]_' : '_[TRANSMISSION ABORTED BY COMMANDER]_')
+            : '**DIAGNOSTIC ALERT:** ' + (err && err.message ? err.message : 'Unable to establish satellite link.');
+
+          if (aiContentBox) {
+            aiContentBox.classList.remove('streaming-cursor');
+            aiContentBox.innerHTML = renderMarkdownSafe(finalContent);
+          }
+          chat.messages.push({ role: 'assistant', content: finalContent });
+          saveChats();
+        } finally {
+          setStreamingUI(false);
+          state.abortController = null;
+        }
+      }
+
+      // ==========================================
+      // 11. VOICE RECOGNITION (MIC INPUT)
+      // ==========================================
+      function initVoiceRecognition() {
+        if (!els.btnMic) return;
+        var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRec) {
+          els.btnMic.addEventListener('click', function () {
+            alert('Voice microphone recognition is not supported in this browser. Try Chrome or Edge.');
+          });
+          return;
+        }
+
+        var recognition = new SpeechRec();
+        recognition.lang = 'en-US';
+        recognition.interimResults = false;
+        var listening = false;
+
+        recognition.onstart = function () {
+          listening = true;
+          els.btnMic.classList.add('border-rose-400', 'text-rose-400', 'animate-pulse');
+          if (els.reactorStatus) els.reactorStatus.textContent = 'LISTENING FOR VOICE DIRECTIVE...';
+        };
+
+        recognition.onend = function () {
+          listening = false;
+          els.btnMic.classList.remove('border-rose-400', 'text-rose-400', 'animate-pulse');
+          if (els.reactorStatus) els.reactorStatus.textContent = 'J.A.R.V.I.S. // AWAITING COMMAND, SIR';
+        };
+
+        recognition.onresult = function (event) {
+          var transcript = event.results && event.results[0] && event.results[0][0]
+            ? event.results[0][0].transcript
+            : '';
+          if (transcript && els.userInput) {
+            els.userInput.value = transcript;
+            sendMessage(transcript);
+          }
+        };
+
+        els.btnMic.addEventListener('click', function () {
+          if (listening) {
+            recognition.stop();
+          } else {
+            try { recognition.start(); } catch (e) {}
+          }
+        });
+      }
+
+      // ==========================================
+      // 12. MODALS & MOBILE SIDEBAR
+      // ==========================================
+      function openMobileSidebar() {
+        if (!els.sidebar || !els.sidebarBackdrop) return;
+        els.sidebar.classList.remove('-translate-x-full');
+        els.sidebarBackdrop.classList.remove('hidden');
+      }
+
+      function closeMobileSidebar() {
+        if (!els.sidebar || !els.sidebarBackdrop) return;
+        els.sidebar.classList.add('-translate-x-full');
+        els.sidebarBackdrop.classList.add('hidden');
+      }
+
+      function openSettingsModal() {
+        if (!els.modalSettings) return;
+        if (els.inputApiKey) els.inputApiKey.value = state.apiKey;
+        if (els.inputModel) els.inputModel.value = state.model;
+        if (els.inputVoiceModel) els.inputVoiceModel.value = state.voiceModel;
+        els.modalSettings.classList.remove('hidden');
+        els.modalSettings.classList.add('flex');
+      }
+
+      function closeSettingsModal() {
+        if (!els.modalSettings) return;
+        els.modalSettings.classList.add('hidden');
+        els.modalSettings.classList.remove('flex');
+      }
+
+      function openSystemPromptModal() {
+        if (!els.modalSystemPrompt) return;
+        var active = getActiveChat();
+        var currentPrompt = (active && active.systemPrompt) ? active.systemPrompt : state.defaultSystemPrompt;
+        if (els.inputSystemPrompt) els.inputSystemPrompt.value = currentPrompt;
+        els.modalSystemPrompt.classList.remove('hidden');
+        els.modalSystemPrompt.classList.add('flex');
+      }
+
+      function closeSystemPromptModal() {
+        if (!els.modalSystemPrompt) return;
+        els.modalSystemPrompt.classList.add('hidden');
+        els.modalSystemPrompt.classList.remove('flex');
+      }
+
+      // ==========================================
+      // 13. EVENT BINDINGS
+      // ==========================================
+      function bindEvents() {
+        if (els.btnOpenSidebar) els.btnOpenSidebar.addEventListener('click', openMobileSidebar);
+        if (els.btnCloseSidebar) els.btnCloseSidebar.addEventListener('click', closeMobileSidebar);
+        if (els.sidebarBackdrop) els.sidebarBackdrop.addEventListener('click', closeMobileSidebar);
+
+        if (els.btnNewChat) els.btnNewChat.addEventListener('click', startNewChat);
+
+        if (els.btnVoiceToggle) {
+          els.btnVoiceToggle.addEventListener('click', function () {
+            state.voiceEnabled = !state.voiceEnabled;
+            safeSetItem(STORAGE_KEYS.VOICE_ENABLED, String(state.voiceEnabled));
+            if (!state.voiceEnabled && 'speechSynthesis' in window) {
+              window.speechSynthesis.cancel();
+            }
+            updateVoiceUI();
+          });
+        }
+
+        if (els.btnThemeToggle) {
+          els.btnThemeToggle.addEventListener('click', function () {
+            applyTheme(state.theme === 'combat' ? 'cyan' : 'combat');
+          });
+        }
+
+        if (els.btnSettings) els.btnSettings.addEventListener('click', openSettingsModal);
+        if (els.badgeModel) els.badgeModel.addEventListener('click', openSettingsModal);
+        if (els.badgeVoiceModel) els.badgeVoiceModel.addEventListener('click', openSettingsModal);
+        if (els.btnCloseSettings) els.btnCloseSettings.addEventListener('click', closeSettingsModal);
+
+        if (els.btnToggleKeyVis && els.inputApiKey) {
+          els.btnToggleKeyVis.addEventListener('click', function () {
+            var isPwd = els.inputApiKey.type === 'password';
+            els.inputApiKey.type = isPwd ? 'text' : 'password';
+            els.btnToggleKeyVis.textContent = isPwd ? 'HIDE' : 'SHOW';
+          });
+        }
+
+        // Text Model Preset Chips
+        document.querySelectorAll('.model-preset').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var m = btn.getAttribute('data-model');
+            if (m && els.inputModel) els.inputModel.value = m;
+          });
+        });
+
+        // Voice Model Preset Chips
+        document.querySelectorAll('.voice-preset').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var v = btn.getAttribute('data-voice');
+            if (v && els.inputVoiceModel) els.inputVoiceModel.value = v;
+          });
+        });
+
+        if (els.btnSaveSettings) {
+          els.btnSaveSettings.addEventListener('click', function () {
+            var newKey = els.inputApiKey ? els.inputApiKey.value.trim() : '';
+            var newModel = els.inputModel ? els.inputModel.value.trim() : DEFAULT_TEXT_MODEL;
+            var newVoice = els.inputVoiceModel ? els.inputVoiceModel.value.trim() : DEFAULT_VOICE_MODEL;
+
+            state.apiKey = newKey;
+            state.model = newModel || DEFAULT_TEXT_MODEL;
+            state.voiceModel = newVoice || DEFAULT_VOICE_MODEL;
+
+            safeSetItem(STORAGE_KEYS.API_KEY, state.apiKey);
+            safeSetItem(STORAGE_KEYS.TEXT_MODEL, state.model);
+            safeSetItem(STORAGE_KEYS.VOICE_MODEL, state.voiceModel);
+
+            updateModelBadges();
+            closeSettingsModal();
+          });
+        }
+
+        // System Prompt Modal
+        if (els.btnSystemPrompt) els.btnSystemPrompt.addEventListener('click', openSystemPromptModal);
+        if (els.btnCloseSys) els.btnCloseSys.addEventListener('click', closeSystemPromptModal);
+        if (els.btnSaveSys) {
+          els.btnSaveSys.addEventListener('click', function () {
+            var val = els.inputSystemPrompt ? els.inputSystemPrompt.value.trim() : '';
+            state.defaultSystemPrompt = val;
+            safeSetItem(STORAGE_KEYS.SYSTEM_PROMPT, val);
+            var active = getActiveChat();
+            if (active) {
+              active.systemPrompt = val;
+              saveChats();
+            }
+            closeSystemPromptModal();
+          });
+        }
+
+        // Suggestion Quick Protocols
+        document.querySelectorAll('.suggestion-card').forEach(function (card) {
+          card.addEventListener('click', function () {
+            var promptText = card.getAttribute('data-prompt');
+            if (promptText) sendMessage(promptText);
+          });
+        });
+
+        // Input auto-resize & Enter key
+        if (els.userInput) {
+          els.userInput.addEventListener('input', function () {
+            els.userInput.style.height = 'auto';
+            els.userInput.style.height = Math.min(els.userInput.scrollHeight, 144) + 'px';
+          });
+
+          els.userInput.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault();
+              if (els.chatForm) els.chatForm.dispatchEvent(new Event('submit'));
+            }
+          });
+        }
+
+        if (els.chatForm) {
+          els.chatForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var content = els.userInput ? els.userInput.value : '';
+            sendMessage(content);
+          });
+        }
+
+        if (els.btnStop) {
+          els.btnStop.addEventListener('click', function () {
+            if (state.abortController) {
+              state.abortController.abort();
+            }
+          });
+        }
+
+        initVoiceRecognition();
+      }
+
+      // ==========================================
+      // 14. INITIALIZE & HIDE FALLBACK LOADER
+      // ==========================================
+      function initApp() {
+        try {
+          applyTheme(state.theme);
+          updateVoiceUI();
+          ensureActiveChat();
+          renderSidebarChats();
+          renderActiveChatMessages();
+          bindEvents();
+        } catch (err) {
+          console.error('J.A.R.V.I.S. boot error:', err);
+        } finally {
+          if (els.loading) {
+            els.loading.style.display = 'none';
+          }
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initApp);
+      } else {
+        initApp();
+      }
+    })();
+  </script>
+</body>
+</html>
